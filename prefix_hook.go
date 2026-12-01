@@ -22,6 +22,22 @@ var multiKeyValueCmds = map[string]bool{
 	"MSET": true,
 }
 
+// 不添加前缀的命令。
+// go-redis 的 Subscribe/PSubscribe 走的是 PubSub 连接，不经过 ProcessHook，
+// 无法给订阅的频道加上前缀；若只给 PUBLISH 加前缀会导致发布和订阅的频道不一致，
+// 因此 pub/sub 相关命令统一不加前缀。
+var noPrefixCmds = map[string]bool{
+	"PUBLISH":      true,
+	"SPUBLISH":     true,
+	"SUBSCRIBE":    true,
+	"UNSUBSCRIBE":  true,
+	"PSUBSCRIBE":   true,
+	"PUNSUBSCRIBE": true,
+	"SSUBSCRIBE":   true,
+	"SUNSUBSCRIBE": true,
+	"PUBSUB":       true,
+}
+
 // 统一处理 key 前缀
 func (h *prefixHook) addPrefix(cmd redis.Cmder) {
 	if len(cmd.Args()) < 2 {
@@ -29,6 +45,11 @@ func (h *prefixHook) addPrefix(cmd redis.Cmder) {
 	}
 
 	cmdName := strings.ToUpper(cmd.Args()[0].(string))
+
+	// 不需要加前缀的命令（如 pub/sub）
+	if noPrefixCmds[cmdName] {
+		return
+	}
 
 	// 处理多个 key 的命令
 	if multiKeyCmds[cmdName] {
