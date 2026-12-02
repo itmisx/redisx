@@ -16,6 +16,7 @@ type Config struct {
 	Password     string   `mapstructure:"password"`       // 密码
 	DB           int      `mapstructure:"db"`             // 默认连接的数据库，仅支持单机模式
 	MinIdleConns int      `mapstructure:"min_idle_conns"` // 最小空闲连接
+	MaxIdleConns int      `mapstructure:"max_idle_conns"` // 最大空闲连接
 	IdleTimeout  int      `mapstructure:"idle_timeout"`   // 空闲时间
 	PoolSize     int      `mapstructure:"pool_size"`      // 连接池大小
 	MaxConnAge   int      `mapstructure:"max_conn_age"`   // 连接最大可用时间
@@ -24,17 +25,21 @@ type Config struct {
 
 // New 新建redis实例
 func New(conf Config) redis.UniversalClient {
-	// 默认闲置连接
+	// 默认连接池数量为10
+	if conf.PoolSize == 0 {
+		conf.PoolSize = 10
+	}
+	// 最小闲置链接
 	if conf.MinIdleConns == 0 {
-		conf.MinIdleConns = 1
+		conf.MinIdleConns = 5
+	}
+	// 最大闲置链接
+	if conf.MaxIdleConns == 0 {
+		conf.MaxIdleConns = 10
 	}
 	// 空闲超时时间，过期关闭空闲连接
 	if conf.IdleTimeout == 0 || conf.IdleTimeout > 1800 {
 		conf.IdleTimeout = 300
-	}
-	// 默认连接池数量为1
-	if conf.PoolSize == 0 {
-		conf.PoolSize = 1
 	}
 	// 连接的生命周期为300秒
 	if conf.MaxConnAge == 0 || conf.MaxConnAge > 3600 {
@@ -47,6 +52,7 @@ func New(conf Config) redis.UniversalClient {
 			Password:        conf.Password,
 			DB:              conf.DB,
 			MinIdleConns:    conf.MinIdleConns,
+			MaxIdleConns:    conf.MaxIdleConns,
 			ConnMaxIdleTime: time.Second * time.Duration(conf.IdleTimeout),
 			PoolSize:        conf.PoolSize,
 			ConnMaxLifetime: time.Second * time.Duration(conf.MaxConnAge),
