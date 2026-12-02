@@ -26,19 +26,19 @@ type Config struct {
 func New(conf Config) redis.UniversalClient {
 	// 默认闲置连接
 	if conf.MinIdleConns == 0 {
-		conf.MinIdleConns = 2
+		conf.MinIdleConns = 1
 	}
 	// 空闲超时时间，过期关闭空闲连接
 	if conf.IdleTimeout == 0 || conf.IdleTimeout > 1800 {
-		conf.IdleTimeout = 1800
+		conf.IdleTimeout = 300
 	}
-	// 默认连接池数量为2
+	// 默认连接池数量为1
 	if conf.PoolSize == 0 {
-		conf.PoolSize = 10
+		conf.PoolSize = 1
 	}
 	// 连接的生命周期为300秒
 	if conf.MaxConnAge == 0 || conf.MaxConnAge > 3600 {
-		conf.MaxConnAge = 3600
+		conf.MaxConnAge = 300
 	}
 	for {
 		rdb := redis.NewUniversalClient(&redis.UniversalOptions{
